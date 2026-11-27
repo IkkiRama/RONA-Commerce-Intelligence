@@ -50,6 +50,17 @@ export function EChartBox({
       },
       grid: { left: 52, right: 24, top: 56, bottom: 36, containLabel: true, ...(typeof option.grid === "object" ? option.grid : {}) },
       ...option,
+      ...(option.legend
+        ? {
+            legend: {
+              ...(typeof option.legend === "object" && !Array.isArray(option.legend) ? option.legend : {}),
+              textStyle: {
+                color: textColor,
+                ...(typeof option.legend === "object" && !Array.isArray(option.legend) ? option.legend.textStyle : {}),
+              },
+            },
+          }
+        : {}),
     };
     chartRef.current.setOption(themedOption, true);
 
