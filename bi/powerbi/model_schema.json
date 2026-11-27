@@ -1,0 +1,18 @@
+{
+  "model_name": "RONA_Commerce_Intelligence_Star",
+  "tables": [
+    {"name": "fact_orders", "grain": "1 row per (dataset_id, order_id)"},
+    {"name": "fact_order_items", "grain": "1 row per (dataset_id, order_id, line_number)"},
+    {"name": "fact_shipments", "grain": "1 row per (dataset_id, order_id)"},
+    {"name": "fact_reviews", "grain": "1 row per (dataset_id, review_id)"},
+    {"name": "dim_customer", "grain": "1 row per (dataset_id, customer_key)"},
+    {"name": "dim_product", "grain": "1 row per (dataset_id, product_key)"},
+    {"name": "dim_date", "grain": "1 row per calendar date"}
+  ],
+  "relationships": [
+    {"from": "fact_orders[customer_key]", "to": "dim_customer[customer_key]", "cardinality": "ManyToOne", "crossFilter": "Single"},
+    {"from": "fact_order_items[order_id]", "to": "fact_orders[order_id]", "cardinality": "ManyToOne", "crossFilter": "Single"},
+    {"from": "fact_order_items[product_key]", "to": "dim_product[product_key]", "cardinality": "ManyToOne", "crossFilter": "Single"},
+    {"from": "fact_shipments[order_id]", "to": "fact_orders[order_id]", "cardinality": "OneToOne", "crossFilter": "Single"}
+  ]
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none">
+  <rect x="2" y="4" width="48" height="48" rx="14" fill="#FFF9F1" stroke="#382A32" stroke-width="2.5"/>
+  <circle cx="19" cy="21" r="7" fill="#FFCCB4" stroke="#382A32" stroke-width="2"/>
+  <path d="M11 40C11 34 14.6 30 19 30C23.4 30 27 34 27 40" fill="#F47748" stroke="#382A32" stroke-width="2"/>
+  <rect x="29" y="15" width="14" height="25" rx="7" fill="#B8EBD1" stroke="#382A32" stroke-width="2"/>
+  <circle cx="36" cy="22" r="2.8" fill="#E85C91"/>
+  <text x="64" y="34" font-family="Georgia, serif" font-weight="700" font-size="28" letter-spacing="1.5" fill="#382A32">RONA</text>
+  <text x="65" y="47" font-family="system-ui, sans-serif" font-weight="600" font-size="9" letter-spacing="1.8" fill="#67595C">CUSTOMER INTELLIGENCE</text>
+</svg>

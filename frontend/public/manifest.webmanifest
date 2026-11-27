@@ -1,0 +1,16 @@
+{
+  "name": "RONA — Customer & Commerce Intelligence Platform",
+  "short_name": "RONA",
+  "description": "Every Customer Has a Story. End-to-end customer analytics, machine learning, experimentation, and commerce operations.",
+  "start_url": "/workspace",
+  "display": "standalone",
+  "background_color": "#FFF9F1",
+  "theme_color": "#F47748",
+  "icons": [
+    {
+      "src": "/brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

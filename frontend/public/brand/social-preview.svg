@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#FFF9F1"/>
+  <rect x="36" y="36" width="1128" height="558" rx="24" fill="#FFFFFF" stroke="#EADFD6" stroke-width="2"/>
+  <circle cx="960" cy="180" r="110" fill="#FFCCB4"/>
+  <circle cx="1030" cy="340" r="90" fill="#B8EBD1"/>
+  <circle cx="860" cy="390" r="75" fill="#DCC8FA"/>
+  <rect x="900" y="210" width="180" height="230" rx="20" fill="#FFE39A" stroke="#382A32" stroke-width="3"/>
+  <text x="90" y="135" font-family="system-ui, sans-serif" font-weight="700" font-size="18" letter-spacing="3" fill="#F47748">RONA — CUSTOMER &amp; COMMERCE INTELLIGENCE</text>
+  <text x="90" y="255" font-family="Georgia, serif" font-weight="700" font-size="72" fill="#382A32">Behind every purchase</text>
+  <text x="90" y="340" font-family="Georgia, serif" font-weight="700" font-size="72" fill="#F47748">is a person.</text>
+  <text x="90" y="420" font-family="system-ui, sans-serif" font-size="26" fill="#67595C">Customer Analytics · Churn &amp; CLV · Recommendations · Causal Uplift · Retail Ops</text>
+  <rect x="90" y="480" width="230" height="44" rx="8" fill="#382A32"/>
+  <text x="122" y="509" font-family="system-ui, sans-serif" font-weight="600" font-size="16" fill="#FFF9F1">Every Customer Has a Story</text>
+</svg>

@@ -1,0 +1,47 @@
+// RONA Semantic DAX Measures Library
+
+Total GMV =
+CALCULATE(
+    SUM(fact_orders[items_gross_amount]) + SUM(fact_orders[freight_amount]),
+    fact_orders[is_cancelled] = FALSE()
+)
+
+Net Merchandise Value =
+CALCULATE(
+    SUM(fact_orders[net_merchandise_value]),
+    fact_orders[is_cancelled] = FALSE()
+)
+
+Valid Orders =
+CALCULATE(
+    DISTINCTCOUNT(fact_orders[order_id]),
+    fact_orders[is_cancelled] = FALSE()
+)
+
+Average Order Value =
+DIVIDE([Total GMV], [Valid Orders], 0)
+
+Identified Active Buyers =
+CALCULATE(
+    DISTINCTCOUNT(fact_orders[customer_key]),
+    fact_orders[is_cancelled] = FALSE(),
+    fact_orders[is_anonymous_customer] = FALSE()
+)
+
+Repeat Buyers =
+COUNTROWS(
+    FILTER(
+        VALUES(fact_orders[customer_key]),
+        CALCULATE(DISTINCTCOUNT(fact_orders[order_id]), fact_orders[is_cancelled] = FALSE()) >= 2
+    )
+)
+
+Repeat Purchase Rate % =
+DIVIDE([Repeat Buyers], [Identified Active Buyers], 0) * 100
+
+Delivery Punctuality % =
+DIVIDE(
+    CALCULATE(COUNTROWS(fact_shipments), fact_shipments[is_late] = FALSE()),
+    CALCULATE(COUNTROWS(fact_shipments), NOT(ISBLANK(fact_shipments[is_late]))),
+    BLANK()
+)

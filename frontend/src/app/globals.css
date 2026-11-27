@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FFF9F1;
+  --bg-surface: #FFFFFF;
+  --bg-secondary: #F8EFE7;
+  --border-hairline: #EADFD6;
+  --text-primary: #382A32;
+  --text-secondary: #67595C;
+
+  --brand-tangerine: #F47748;
+  --brand-tangerine-ink: #A53810;
+  --brand-raspberry: #E85C91;
+  --brand-raspberry-ink: #8E1F4B;
+  --brand-cocoa: #382A32;
+
+  --pastel-peach: #FFCCB4;
+  --pastel-peach-ink: #6E2C12;
+  --pastel-butter: #FFE39A;
+  --pastel-butter-ink: #5C4305;
+  --pastel-lavender: #DCC8FA;
+  --pastel-lavender-ink: #432475;
+  --pastel-mint: #B8EBD1;
+  --pastel-mint-ink: #125438;
+  --pastel-blush: #F7BED5;
+  --pastel-blush-ink: #7A1A42;
+  --pastel-pool: #BCE2F3;
+  --pastel-pool-ink: #124863;
+}
+
+.dark {
+  --bg-canvas: #20191E;
+  --bg-surface: #2C232A;
+  --bg-secondary: #392D36;
+  --border-hairline: #503E49;
+  --text-primary: #F9EFE8;
+  --text-secondary: #CDBFC8;
+
+  --brand-tangerine: #F47748;
+  --brand-tangerine-ink: #FFB090;
+  --brand-raspberry: #E85C91;
+  --brand-raspberry-ink: #FF9FC4;
+  --brand-cocoa: #F9EFE8;
+
+  --pastel-peach: #4D2C22;
+  --pastel-peach-ink: #FFCCB4;
+  --pastel-butter: #4A3A18;
+  --pastel-butter-ink: #FFE39A;
+  --pastel-lavender: #3B2B56;
+  --pastel-lavender-ink: #DCC8FA;
+  --pastel-mint: #1B4232;
+  --pastel-mint-ink: #B8EBD1;
+  --pastel-blush: #4B2336;
+  --pastel-blush-ink: #F7BED5;
+  --pastel-pool: #1A3A4A;
+  --pastel-pool-ink: #BCE2F3;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial), Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.rona-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.rona-surface-alt {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Focus accessibility */
+*:focus-visible {
+  outline: 2px solid var(--brand-tangerine);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  aside, header, .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

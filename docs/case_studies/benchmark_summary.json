@@ -1,0 +1,18 @@
+{
+  "uci": {
+    "orders": 41403,
+    "gmv": 20125839.17,
+    "repeat_pct": 72.3,
+    "seg_silhouette": 0.3656,
+    "churn_roc_auc": 0.8137,
+    "churn_pr_auc": 0.8295,
+    "clv_gbdt_mae": 871.71
+  },
+  "olist": {
+    "orders": 98207,
+    "gmv": 15740216.93,
+    "repeat_pct": 3.04,
+    "delivery_roc_auc": 0.6426,
+    "nlp_macro_f1": 0.6477
+  }
+}
