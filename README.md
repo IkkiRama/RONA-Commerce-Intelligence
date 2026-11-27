@@ -14,6 +14,7 @@ RONA is an open-source, end-to-end **Customer & Commerce Intelligence Platform**
 | :--- | :--- | :--- | ---: | ---: | :--- |
 | **UCI Online Retail II** | `EMPIRICAL` (CC BY 4.0) | `2009-12-01` → `2011-12-09` | 41,403 | £20,125,839.17 | Repeat rate **72.3%** (`5,856` buyers); K-Means Silhouette **0.3656** (ARI **0.9611**); 90d Churn LightGBM ROC-AUC **0.8137** / PR-AUC **0.8295**; GBDT CLV MAE **£871.71**; SVD RecSys NDCG@8 **0.0793**; LightGBM 28d Forecast MASE **0.932**. |
 | **Olist Brazilian E-Commerce** | `EMPIRICAL` (CC BY-NC-SA 4.0) | `2016-09-04` → `2018-10-17` | 98,207 | R$15,740,216.93 | Repeat rate **3.04%** (`94,990` deduplicated `customer_unique_id` buyers); K-Means Silhouette **0.3832**; Checkout-time Late Delivery ROC-AUC **0.6426** (`8.06%` late); Portuguese Review TF-IDF Macro-F1 **0.6477**. |
+| **Criteo Uplift Prediction Sample** | `EXPERIMENTAL` (Criteo Research) | `2018-01-01` (50,000 subjects) | — | — | Randomized ad-exposure sample (`43,823` treatment / `6,177` control); overall `visit` ATE **+0.01429** vs Top-20% S-Learner targeted ATE **+0.0495** (**AUUC 181.62**). |
 | **RONA Synthetic Commerce Studio** | `SYNTHETIC` (`seed=42`) | `2025-10-31` → `2026-10-31` | 3,372+ | IDR | Full 14-table relational commerce simulation (`1,200` buyers, `11,190` sessions, `41,353` events, `3,000` randomized A/B subjects): CUPED variance reduction **9.53%**, S-Learner Uplift AUUC **47.31**. |
 
 ---

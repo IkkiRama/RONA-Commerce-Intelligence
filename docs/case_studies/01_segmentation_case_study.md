@@ -7,9 +7,9 @@ All metrics below were computed directly from `data/warehouse/rona.duckdb` witho
 - **Olist Brazilian E-Commerce (`empirical`, BRL)**: 98,207 valid orders, GMV R\$15,740,216.93, repeat rate 3.04% across 94,990 deduplicated buyers (`customer_unique_id`).
 
 ## 2. UCI Online Retail II — K-Means (k=4) Cluster Diagnostics
-- Silhouette Score: `0.3656`
-- Davies-Bouldin Index: `0.9379`
-- Bootstrap Stability ARI: `0.9611`
+- Silhouette Score: `0.3686`
+- Davies-Bouldin Index: `0.9422`
+- Bootstrap Stability ARI: `0.9469`
 
 | Segment | Buyers | Buyer Share | Revenue Share | Avg Recency (d) | Avg Frequency | Avg Spend (GBP) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -19,4 +19,4 @@ All metrics below were computed directly from `data/warehouse/rona.duckdb` witho
 | Price-Sensitive / Moderate | 2055 | 35.09% | 4.09% | 391.17 | 1.42 | 347.34 |
 
 ## 3. Olist Brazil — K-Means (k=4) Cluster Diagnostics
-- Silhouette Score: `0.3832` | Davies-Bouldin: `0.7671`
+- Silhouette Score: `0.3835` | Davies-Bouldin: `0.7646`

@@ -8,16 +8,17 @@ import { apiGet, ProvenanceEnvelope } from "@/lib/api";
 
 export default function UpliftModelingPage() {
   const { datasetId, setDatasetId, datasets } = useRona();
+  const [outcome, setOutcome] = useState<"auto" | "conversion" | "visit">("auto");
   const [env, setEnv] = useState<ProvenanceEnvelope | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    apiGet<ProvenanceEnvelope>(`/api/v1/growth/uplift?dataset_id=${encodeURIComponent(datasetId)}`)
+    apiGet<ProvenanceEnvelope>(`/api/v1/growth/uplift?dataset_id=${encodeURIComponent(datasetId)}&outcome=${outcome}`)
       .then(setEnv)
       .catch(() => setEnv(null))
       .finally(() => setLoading(false));
-  }, [datasetId]);
+  }, [datasetId, outcome]);
 
   const d = env?.data;
   const criteoReady = datasets.some((x) => x.dataset_id === "criteo_uplift" && x.status === "ready");
@@ -55,6 +56,24 @@ export default function UpliftModelingPage() {
         </div>
       ) : (
         <>
+          <div className="rona-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs">
+            <span>
+              Active Target Outcome: <strong className="font-mono-num uppercase text-[#C4481B]">{d.target_outcome || "conversion"}</strong>
+            </span>
+            <div className="flex items-center gap-2">
+              {(["auto", "conversion", "visit"] as const).map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  onClick={() => setOutcome(o)}
+                  className={`rounded-lg border px-2.5 py-1 font-semibold capitalize ${outcome === o ? "bg-[#382A32] text-white dark:bg-[#F47748] dark:text-[#20191E]" : "border-[var(--border-hairline)]"}`}
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(d.learners || []).map((l: any) => (
               <div key={l.learner} className="rona-card rounded-2xl p-4">

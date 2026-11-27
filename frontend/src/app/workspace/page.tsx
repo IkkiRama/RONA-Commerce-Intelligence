@@ -5,7 +5,7 @@ import { BookmarkPlus, Download, Info, RefreshCw } from "lucide-react";
 import { EChartBox } from "@/components/EChartBox";
 import { ProvenanceBanner } from "@/components/ProvenanceBanner";
 import { useRona } from "@/components/RonaContext";
-import { apiGet, apiPost, formatMoney, formatNum, ProvenanceEnvelope } from "@/lib/api";
+import { API_BASE, apiGet, apiPost, formatMoney, formatNum, ProvenanceEnvelope } from "@/lib/api";
 import { exportJson, exportRowsCsv } from "@/lib/export";
 import { tr } from "@/lib/i18n";
 
@@ -82,6 +82,9 @@ export default function OverviewPage() {
         <button type="button" onClick={() => exportJson(env, `${datasetId}_overview.json`)} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--bg-secondary)]">
           <span>JSON</span>
         </button>
+        <a href={`${API_BASE}/api/v1/data/export/xlsx?dataset_id=${encodeURIComponent(datasetId)}`} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--bg-secondary)]">
+          <span>Export XLSX</span>
+        </a>
       </div>
 
       {/* KPI Grid */}

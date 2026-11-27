@@ -350,7 +350,7 @@ def analyze_ab_experiment(
     )
 
 
-def run_uplift_modeling(dataset_id: str) -> ProvenanceEnvelope:
+def run_uplift_modeling(dataset_id: str, outcome: str = "auto") -> ProvenanceEnvelope:
     meta = get_dataset_meta(dataset_id)
     if not meta or not meta.get("supports_uplift"):
         return build_envelope(
@@ -360,17 +360,17 @@ def run_uplift_modeling(dataset_id: str) -> ProvenanceEnvelope:
             methodology_note="Uplift modeling requires verified randomized treatment/control assignments.",
             warnings=["This dataset contains ordinary observational transactions without randomized treatment assignment. RONA never fabricates treatment groups from transaction logs. Switch to Criteo Uplift or Synthetic Commerce Studio."],
             override_provenance="unavailable",
-            data={"supported": False, "learners": [], "qini_curves": []},
+            data={"supported": False, "learners": [], "qini_curves": {}},
         )
 
     with get_read_conn() as conn:
         rows = fetch_dicts(
             conn,
             """
-            SELECT treatment, pre_covariate_x, f0, f1, f2, f3, conversion, revenue, cost
+            SELECT treatment, pre_covariate_x, f0, f1, f2, f3, visit, conversion, revenue, cost
             FROM fact_experiments
             WHERE dataset_id = ?
-            LIMIT 25000
+            LIMIT 50000
             """,
             [dataset_id],
         )
@@ -378,7 +378,18 @@ def run_uplift_modeling(dataset_id: str) -> ProvenanceEnvelope:
     feat_cols = ["f0", "f1", "f2", "f3"]
     X = df[feat_cols].fillna(0.0).astype(float).values
     W = df["treatment"].astype(int).values
-    Y = df["conversion"].astype(int).values
+
+    conv_positives = int(df["conversion"].sum()) if "conversion" in df.columns else 0
+    visit_positives = int(df["visit"].sum()) if "visit" in df.columns else 0
+    req_out = outcome.lower().strip()
+    if req_out == "visit" and visit_positives >= 20:
+        target_outcome = "visit"
+    elif req_out == "conversion" and conv_positives >= 10:
+        target_outcome = "conversion"
+    else:
+        target_outcome = "conversion" if conv_positives >= 40 else ("visit" if visit_positives >= 40 else "conversion")
+
+    Y = df[target_outcome].astype(int).values
 
     X_tr, X_te, W_tr, W_te, Y_tr, Y_te = train_test_split(X, W, Y, test_size=0.30, stratify=W, random_state=42)
 
@@ -462,6 +473,8 @@ def run_uplift_modeling(dataset_id: str) -> ProvenanceEnvelope:
         override_provenance="experimental" if meta["provenance_mode"] != "synthetic" else "synthetic",
         data={
             "supported": True,
+            "target_outcome": target_outcome,
+            "available_outcomes": ["conversion", "visit"] if visit_positives >= 20 else ["conversion"],
             "overall_ate": round(float(np.mean(Y_te[W_te == 1]) - np.mean(Y_te[W_te == 0])), 5),
             "learners": sorted(learners, key=lambda x: x["auuc"], reverse=True),
             "qini_curves": qini_series,

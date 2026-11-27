@@ -1,14 +1,21 @@
-# Case Study 04 — A/B Experimentation, CUPED, Uplift & Strategy Simulation (`synthetic_commerce`)
+# Case Study 04 — A/B Experimentation, CUPED, Uplift & Strategy Simulation
 
-> Provenance: `SYNTHETIC` / `SIMULATED` — generated deterministically (`seed=42`) because transaction-only public datasets lack randomized ad-exposure treatments and pre-experiment covariates.
+## 1. Criteo Uplift v2.1 Empirical Sample (`experimental`, n=50,000, target=`visit`)
+- Overall Empirical Visit ATE: `0.01429`
+| Learner | AUUC | Mean CATE | Top-20% ATE |
+| :--- | ---: | ---: | ---: |
+| S-Learner | 181.62 | 0.00536 | 0.0495 |
+| T-Learner | 158.47 | 0.01187 | 0.0429 |
+| Doubly Robust (AIPW) | 145.95 | 0.01067 | 0.0392 |
+| X-Learner | 136.83 | 0.00929 | 0.0257 |
 
-## 1. A/B Test & CUPED Diagnostics
+## 2. Synthetic Commerce Studio — A/B Test & CUPED Diagnostics (`synthetic`, `seed=42`)
 - SRM Check: χ² = `0.4813`, p = `0.487819` (SRM Detected: `False`)
 - Conversion Lift: `36.4%` (p = `6e-06`)
 - Bayesian P(Treatment > Control): `1.0`
 - CUPED Variance Reduction: `9.53%`
 
-## 2. Uplift Meta-Learners (30% Holdout)
+### Synthetic Uplift Meta-Learners (30% Holdout)
 | Learner | AUUC | Mean CATE | Top-20% ATE |
 | :--- | ---: | ---: | ---: |
 | S-Learner | 47.31 | 0.06702 | 0.1872 |

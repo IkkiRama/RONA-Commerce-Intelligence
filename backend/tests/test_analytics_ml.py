@@ -7,7 +7,7 @@ from app.config import get_settings
 from app.main import app
 from app.services.feature_store import build_point_in_time_customer_features
 from app.services.growth_service import analyze_ab_experiment, compute_sample_size, optimize_promotion_budget, run_uplift_modeling, simulate_business_strategies
-from app.services.predictive_service import run_churn_inactivity_pipeline, run_clv_modeling
+from app.services.predictive_service import _bgnbd_expected_purchases, run_churn_inactivity_pipeline, run_clv_modeling
 from app.warehouse.connectors.synthetic_studio import ingest_synthetic_commerce
 from app.warehouse.db import get_write_conn
 
@@ -36,6 +36,17 @@ def test_churn_temporal_no_future_leakage(tmp_path: Path, monkeypatch) -> None:
     assert env.data["supported"] is True
     assert 0.4 <= env.data["metrics"]["roc_auc"] <= 1.0
     assert 0.0 <= env.data["metrics"]["brier_score"] <= 0.5
+
+
+def test_bgnbd_exact_hyp2f1_positive_when_a_lt_1() -> None:
+    import numpy as np
+    x = np.array([0.0, 2.0, 8.0])
+    tx = np.array([0.0, 120.0, 280.0])
+    T = np.array([200.0, 240.0, 320.0])
+    res_lt = _bgnbd_expected_purchases(180.0, 0.55, 12.0, 0.70, 2.4, x, tx, T)
+    res_gt = _bgnbd_expected_purchases(180.0, 0.55, 12.0, 1.40, 2.4, x, tx, T)
+    assert np.all(res_lt > 0.0)
+    assert np.all(res_gt > 0.0)
 
 
 def test_clv_bgnbd_and_margin_separation(tmp_path: Path, monkeypatch) -> None:

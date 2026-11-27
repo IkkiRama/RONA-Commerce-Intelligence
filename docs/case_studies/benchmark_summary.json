@@ -3,7 +3,7 @@
     "orders": 41403,
     "gmv": 20125839.17,
     "repeat_pct": 72.3,
-    "seg_silhouette": 0.3656,
+    "seg_silhouette": 0.3686,
     "churn_roc_auc": 0.8137,
     "churn_pr_auc": 0.8295,
     "clv_gbdt_mae": 871.71

@@ -560,3 +560,74 @@ def detect_transaction_anomalies(dataset_id: str) -> ProvenanceEnvelope:
             "queue": queue,
         },
     )
+
+
+def get_pricing_intelligence(dataset_id: str) -> ProvenanceEnvelope:
+    """Category price distributions, historical SKU price dispersion, and observational slope with causal warning."""
+    with get_read_conn() as conn:
+        cat_rows = fetch_dicts(
+            conn,
+            """
+            SELECT
+                COALESCE(p.category_name, 'General') AS category,
+                COUNT(DISTINCT i.product_key) AS skus,
+                SUM(i.quantity) AS units_sold,
+                ROUND(QUANTILE_CONT(i.unit_price, 0.10), 2) AS p10_price,
+                ROUND(MEDIAN(i.unit_price), 2) AS median_price,
+                ROUND(QUANTILE_CONT(i.unit_price, 0.90), 2) AS p90_price,
+                ROUND(AVG(i.unit_price), 2) AS mean_price
+            FROM fact_order_items i
+            LEFT JOIN dim_product p ON p.dataset_id = i.dataset_id AND p.product_key = i.product_key
+            WHERE i.dataset_id = ? AND NOT i.is_cancelled AND i.unit_price > 0
+            GROUP BY 1
+            ORDER BY units_sold DESC
+            LIMIT 20
+            """,
+            [dataset_id],
+        )
+        sku_disp = fetch_dicts(
+            conn,
+            """
+            SELECT
+                i.product_key,
+                COALESCE(p.product_name, i.product_key) AS product_name,
+                COALESCE(p.category_name, 'General') AS category_name,
+                COUNT(*) AS lines,
+                ROUND(MIN(i.unit_price), 2) AS min_price,
+                ROUND(MEDIAN(i.unit_price), 2) AS median_price,
+                ROUND(MAX(i.unit_price), 2) AS max_price,
+                ROUND(STDDEV_POP(i.unit_price), 2) AS std_price,
+                SUM(i.quantity) AS total_units
+            FROM fact_order_items i
+            LEFT JOIN dim_product p ON p.dataset_id = i.dataset_id AND p.product_key = i.product_key
+            WHERE i.dataset_id = ? AND NOT i.is_cancelled AND i.unit_price > 0
+            GROUP BY 1, 2, 3
+            HAVING COUNT(*) >= 10
+            ORDER BY std_price DESC, total_units DESC
+            LIMIT 25
+            """,
+            [dataset_id],
+        )
+
+    pdf = pd.DataFrame(sku_disp)
+    obs_slope = None
+    if len(pdf) >= 8:
+        log_p = np.log(np.maximum(pdf["median_price"].astype(float).values, 1e-4))
+        log_q = np.log(np.maximum(pdf["total_units"].astype(float).values, 1.0))
+        if np.std(log_p) > 1e-6:
+            obs_slope = round(float(np.polyfit(log_p, log_q, 1)[0]), 3)
+
+    return build_envelope(
+        dataset_id,
+        analytical_grain="category_and_sku_price",
+        sample_size=len(cat_rows) + len(sku_disp),
+        methodology_note="Summarizes empirical price tiers (P10/Median/P90) and historical unit-price variation across transactions.",
+        warnings=[
+            "Observational log-log price-volume slopes capture cross-SKU positioning and promotional selection bias, NOT causal price elasticity. Use randomized price tests before setting automated repricing."
+        ],
+        data={
+            "observational_log_log_slope": obs_slope,
+            "category_tiers": cat_rows,
+            "sku_price_dispersion": sku_disp,
+        },
+    )

@@ -16,5 +16,5 @@
 
 ## 2. Customer Lifetime Value (BG/NBD + Gamma-Gamma vs GBDT, H = 180 days)
 - Repeat Buyer Share: `68.78%` | Freq-Monetary Pearson r: `0.1025`
-- GBDT Holdout MAE: `£871.71` | BG/NBD MAE: `£962.55` | Mean Baseline MAE: `£1248.2`
-- Aggregate Holdout Calibration: Actual `£1,183,126.54` vs GBDT `£1,371,691.44` vs BG/NBD `£44,074.49`
+- GBDT Holdout MAE: `£871.71` | BG/NBD MAE: `£1032.8` | Mean Baseline MAE: `£1248.2`
+- Aggregate Holdout Calibration: Actual `£1,183,126.54` vs GBDT `£1,371,691.44` vs BG/NBD `£176,902.55`

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { ProvenanceBanner } from "@/components/ProvenanceBanner";
 import { useRona } from "@/components/RonaContext";
-import { apiGet, formatMoney, ProvenanceEnvelope } from "@/lib/api";
+import { API_BASE, apiGet, formatMoney, ProvenanceEnvelope } from "@/lib/api";
 import { downloadBlob, exportJson, exportRowsCsv, rowsToLatexTable } from "@/lib/export";
 
 export default function ReportsPage() {
@@ -48,6 +48,7 @@ export default function ReportsPage() {
         </button>
         <button type="button" onClick={() => downloadBlob(mdReport, `${datasetId}_briefing.md`, "text/markdown")} className="rounded-xl border border-[var(--border-hairline)] px-3 py-2 font-semibold">Markdown</button>
         <button type="button" onClick={() => exportRowsCsv(trend, `${datasetId}_monthly_summary.csv`)} className="rounded-xl border border-[var(--border-hairline)] px-3 py-2 font-semibold">Trend CSV</button>
+        <a href={`${API_BASE}/api/v1/data/export/xlsx?dataset_id=${encodeURIComponent(datasetId)}`} className="rounded-xl border border-[var(--border-hairline)] px-3 py-2 font-semibold">XLSX Workbook</a>
         <button type="button" onClick={() => exportJson(env, `${datasetId}_report.json`)} className="rounded-xl border border-[var(--border-hairline)] px-3 py-2 font-semibold">JSON</button>
         <button type="button" onClick={() => downloadBlob(rowsToLatexTable(trend, `${env.dataset_name} Monthly Summary`), `${datasetId}_summary.tex`, "text/plain")} className="rounded-xl border border-[var(--border-hairline)] px-3 py-2 font-semibold">LaTeX Table</button>
       </div>

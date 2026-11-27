@@ -12,4 +12,5 @@
 | Demand Forecasting | `uci_retail_ii` | LightGBM Lags | Rolling `28d` out-of-sample holdout | MAE `7,147.93`, WAPE `25.66%`, MASE `0.932` | Aggregate daily volume across all SKUs |
 | Late Delivery Risk | `olist_brazil` | Checkout-Time Logistic | Stratified 25% holdout (`n=25,000`) | ROC-AUC `0.6426` (`8.06%` late rate) | Uses checkout-time features only (excludes carrier handoff) |
 | Review NLP | `olist_brazil` | TF-IDF + LogisticRegression | Stratified 25% holdout (`n=12,000` PT) | Macro-F1 `0.6477` | Weak supervision via star ratings (`126` mismatches) |
+| Uplift Modeling | `criteo_uplift` | S/T/X/AIPW Learners | 30% randomized holdout (`n=50,000`, `visit`) | S-Learner AUUC `181.62`, Top-20% ATE `0.0495` vs `0.01429` ATE | 50k reservoir sample from Criteo v2.1 Parquet shard |
 | Uplift Modeling | `synthetic_commerce` | S/T/X/AIPW Learners | 30% randomized holdout (`n=3,000`) | S-Learner AUUC `47.31`, Top-20% X-Learner ATE `0.2221` | Synthetic randomized DGP (`seed=42`) |

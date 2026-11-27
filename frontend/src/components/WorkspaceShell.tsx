@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  Bell,
   BookOpen,
   Boxes,
   Compass,
@@ -15,6 +16,7 @@ import {
   GitBranch,
   Globe,
   Heart,
+  History,
   Layers,
   LayoutDashboard,
   LineChart,
@@ -28,11 +30,13 @@ import {
   Scale,
   Search,
   Settings,
+  Share2,
   ShieldAlert,
   Sliders,
   Sparkles,
   Store,
   Sun,
+  Tag,
   Terminal,
   TrendingUp,
   Truck,
@@ -42,6 +46,7 @@ import {
 } from "lucide-react";
 import { useRona } from "@/components/RonaContext";
 import { ProvenanceBadge } from "@/components/ProvenanceBanner";
+import { apiGet } from "@/lib/api";
 import { tr } from "@/lib/i18n";
 
 interface NavItem {
@@ -86,6 +91,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/workspace/recommendations/lab", labelKey: "nav_rec_lab", icon: Sparkles },
       { href: "/workspace/recommendations/basket", labelKey: "nav_basket", icon: Network },
+      { href: "/workspace/recommendations/affinity", labelKey: "nav_affinity", icon: GitBranch },
       { href: "/workspace/recommendations/next-purchase", labelKey: "nav_next_purchase", icon: PackageCheck },
     ],
   },
@@ -111,6 +117,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/workspace/ops/sellers", labelKey: "nav_sellers", icon: Store },
       { href: "/workspace/ops/geography", labelKey: "nav_geography", icon: MapPin },
       { href: "/workspace/ops/payments", labelKey: "nav_payments", icon: Wallet },
+      { href: "/workspace/ops/pricing", labelKey: "nav_pricing", icon: Tag },
       { href: "/workspace/ops/anomalies", labelKey: "nav_anomalies", icon: ShieldAlert },
       { href: "/workspace/ops/reviews", labelKey: "nav_reviews", icon: MessageSquareText },
     ],
@@ -124,6 +131,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/workspace/data/schema", labelKey: "nav_schema", icon: Network },
       { href: "/workspace/data/features", labelKey: "nav_features", icon: Layers },
       { href: "/workspace/data/models", labelKey: "nav_models", icon: Activity },
+      { href: "/workspace/data/performance", labelKey: "nav_model_perf", icon: BarChart3 },
       { href: "/workspace/data/synthetic", labelKey: "nav_synthetic", icon: Sparkles },
     ],
   },
@@ -137,6 +145,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/workspace/system/quality", labelKey: "nav_quality", icon: ShieldAlert },
       { href: "/workspace/system/docs", labelKey: "nav_docs", icon: BookOpen },
       { href: "/workspace/system/settings", labelKey: "nav_settings", icon: Settings },
+      { href: "/workspace/system/changelog", labelKey: "nav_changelog", icon: History },
     ],
   },
 ];
@@ -160,6 +169,26 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [searchQ, setSearchQ] = useState("");
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alerts, setAlerts] = useState<{ severity: string; module: string; message: string }[]>([]);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    apiGet<{ alerts: { severity: string; module: string; message: string }[] }>(`/api/v1/system/alerts?dataset_id=${encodeURIComponent(datasetId)}`)
+      .then((r) => setAlerts(r.alerts || []))
+      .catch(() => setAlerts([]));
+  }, [datasetId]);
+
+  const copyShareUrl = async () => {
+    const url = `${window.location.origin}${pathname}?dataset=${encodeURIComponent(datasetId)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      /* ignore clipboard denial */
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -321,6 +350,52 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 Ctrl+K
               </kbd>
             </button>
+
+            <button
+              type="button"
+              onClick={copyShareUrl}
+              className="hidden items-center gap-1 rounded-xl border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] sm:inline-flex"
+              title="Copy shareable dataset link"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>{copiedLink ? "Copied" : "Share"}</span>
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAlertsOpen((v) => !v)}
+                className="relative rounded-xl border border-[var(--border-hairline)] p-1.5 hover:bg-[var(--bg-secondary)]"
+                aria-label="Data alerts"
+              >
+                <Bell className="h-4 w-4" />
+                {alerts.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F47748] text-[10px] font-bold text-white">
+                    {alerts.length}
+                  </span>
+                )}
+              </button>
+              {alertsOpen && (
+                <div className="rona-card absolute right-0 mt-2 w-80 rounded-2xl p-3 shadow-xl z-40">
+                  <div className="mb-2 flex items-center justify-between text-xs font-bold">
+                    <span>Warehouse Alerts ({datasetId})</span>
+                    <button type="button" onClick={() => setAlertsOpen(false)} className="text-[var(--text-secondary)]">Close</button>
+                  </div>
+                  {alerts.length === 0 ? (
+                    <div className="text-xs text-[var(--text-secondary)]">No active threshold alerts on this dataset.</div>
+                  ) : (
+                    <ul className="space-y-1.5 text-xs">
+                      {alerts.map((a, idx) => (
+                        <li key={idx} className="rona-surface-alt rounded-xl p-2">
+                          <div className="font-bold text-[#C4481B]">{a.module}</div>
+                          <div className="text-[var(--text-secondary)]">{a.message}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

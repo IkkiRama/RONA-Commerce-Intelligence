@@ -404,3 +404,97 @@ def get_next_purchase_predictions(dataset_id: str, limit: int = 30) -> Provenanc
         methodology_note="Inter-purchase cadence hazard model estimating expected days to next order and 30-day repeat probability from historical order gaps.",
         data={"predictions": predictions},
     )
+
+
+def get_product_affinity(dataset_id: str, product_key: str | None = None, limit: int = 12) -> ProvenanceEnvelope:
+    """Compute item-to-item cosine co-occurrence affinity and category cross-affinity."""
+    with get_read_conn() as conn:
+        rows = fetch_dicts(
+            conn,
+            """
+            SELECT
+                i.order_id,
+                i.product_key,
+                COALESCE(p.product_name, i.product_key) AS product_name,
+                COALESCE(p.category_name, 'General') AS category_name
+            FROM fact_order_items i
+            JOIN fact_orders o ON o.dataset_id = i.dataset_id AND o.order_id = i.order_id
+            LEFT JOIN dim_product p ON p.dataset_id = i.dataset_id AND p.product_key = i.product_key
+            WHERE i.dataset_id = ? AND NOT i.is_cancelled AND NOT o.is_cancelled
+            LIMIT 100000
+            """,
+            [dataset_id],
+        )
+
+    df = pd.DataFrame(rows)
+    if df.empty or df["product_key"].nunique() < 3:
+        return build_envelope(
+            dataset_id,
+            analytical_grain="product_pair",
+            sample_size=0,
+            methodology_note="Insufficient order-item interactions for product affinity.",
+            data={"supported": False, "anchor_products": [], "neighbors": [], "network": {"nodes": [], "links": []}},
+        )
+
+    top_prods = df["product_key"].value_counts().head(250).index
+    df = df[df["product_key"].isin(top_prods)].copy()
+    prod_meta = df.drop_duplicates("product_key").set_index("product_key")[["product_name", "category_name"]].to_dict("index")
+    prods = sorted(df["product_key"].unique())
+    p2i = {p: idx for idx, p in enumerate(prods)}
+    orders = sorted(df["order_id"].unique())
+    o2i = {o: idx for idx, o in enumerate(orders)}
+
+    r_idx = df["order_id"].map(o2i).values
+    c_idx = df["product_key"].map(p2i).values
+    mat = csr_matrix((np.ones(len(df), dtype=float), (r_idx, c_idx)), shape=(len(orders), len(prods)))
+    mat.data = np.ones_like(mat.data)
+    sim = cosine_similarity(mat.T)
+    np.fill_diagonal(sim, 0.0)
+
+    order_counts = np.asarray(mat.sum(axis=0)).ravel()
+    anchor_list = [
+        {
+            "product_key": prods[i],
+            "product_name": prod_meta[prods[i]]["product_name"],
+            "category_name": prod_meta[prods[i]]["category_name"],
+            "orders": int(order_counts[i]),
+        }
+        for i in np.argsort(-order_counts)[:35]
+    ]
+
+    anchor_pk = product_key if product_key in p2i else anchor_list[0]["product_key"]
+    ai = p2i[anchor_pk]
+    sims = sim[ai]
+    top_idx = np.argsort(-sims)[:limit]
+    neighbors = []
+    nodes = [{"name": prod_meta[anchor_pk]["product_name"], "category": 0}]
+    links = []
+    for ni in top_idx:
+        sc = float(sims[ni])
+        if sc <= 0:
+            continue
+        npk = prods[int(ni)]
+        nname = prod_meta[npk]["product_name"]
+        neighbors.append({
+            "product_key": npk,
+            "product_name": nname,
+            "category_name": prod_meta[npk]["category_name"],
+            "cosine_affinity": round(sc, 4),
+            "co_orders": int((mat[:, ai].multiply(mat[:, ni])).sum()),
+        })
+        nodes.append({"name": nname, "category": 1})
+        links.append({"source": prod_meta[anchor_pk]["product_name"], "target": nname, "value": round(sc, 3)})
+
+    return build_envelope(
+        dataset_id,
+        analytical_grain="sku_pair_cooccurrence",
+        sample_size=len(orders),
+        methodology_note="Binary order-level cosine similarity across top 250 active SKUs. High cosine affinity indicates co-purchase similarity, not causal cross-sell incrementality.",
+        data={
+            "supported": True,
+            "selected_product": {"product_key": anchor_pk, **prod_meta[anchor_pk]},
+            "anchor_products": anchor_list,
+            "neighbors": neighbors,
+            "network": {"nodes": nodes, "links": links},
+        },
+    )

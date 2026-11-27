@@ -245,3 +245,71 @@ def test_api_connector(connector_id: str) -> dict[str, Any]:
         "circuit_open": circuit_open,
         "detail": detail,
     }
+
+
+def get_model_performance_and_ood(dataset_id: str) -> dict[str, Any]:
+    """Combine model registry, feature drift, and 99th-percentile out-of-distribution tail checks."""
+    registry = list_model_registry(dataset_id)
+    drift = compute_feature_drift(dataset_id)
+    ood = {"supported": False, "tail_customers": 0, "share_pct": 0.0, "max_spend_p99": None}
+    pit = build_point_in_time_customer_features(dataset_id, horizon_days=60)
+    if pit.get("supported") and not pit["frame"].empty:
+        df = pit["frame"]
+        p99_spend = float(np.percentile(df["hist_spend"].astype(float).values, 99))
+        p99_ord = float(np.percentile(df["hist_orders"].astype(float).values, 99))
+        tail = int(((df["hist_spend"] > p99_spend) | (df["hist_orders"] > p99_ord)).sum())
+        ood = {
+            "supported": True,
+            "total_entities": int(len(df)),
+            "tail_customers": tail,
+            "share_pct": round((tail / max(len(df), 1)) * 100.0, 2),
+            "spend_p99_threshold": round(p99_spend, 2),
+            "orders_p99_threshold": round(p99_ord, 1),
+        }
+    return {"dataset_id": dataset_id, "registry": registry, "drift": drift, "ood": ood}
+
+
+def get_system_status_and_alerts(dataset_id: str | None = None) -> dict[str, Any]:
+    settings = get_settings()
+    db_path = settings.rona_duckdb_path
+    db_size_mb = round(db_path.stat().st_size / (1024 * 1024), 2) if db_path.exists() else 0.0
+    with get_read_conn() as conn:
+        datasets = fetch_dicts(conn, "SELECT dataset_id, name, provenance_mode, status, supports_events, supports_uplift, supports_reviews, supports_delivery, supports_inventory FROM dim_dataset")
+        cur = conn.cursor()
+        try:
+            total_orders = int(cur.execute("SELECT COUNT(*) FROM fact_orders").fetchone()[0])
+            total_items = int(cur.execute("SELECT COUNT(*) FROM fact_order_items").fetchone()[0])
+            total_customers = int(cur.execute("SELECT COUNT(*) FROM dim_customer").fetchone()[0])
+        finally:
+            cur.close()
+
+    alerts: list[dict[str, str]] = []
+    if dataset_id:
+        with get_read_conn() as conn:
+            cur = conn.cursor()
+            try:
+                inv_low = int(cur.execute("SELECT COUNT(*) FROM fact_inventory WHERE dataset_id = ? AND (on_hand_qty - reserved_qty) <= reorder_point", [dataset_id]).fetchone()[0])
+                late_rate = cur.execute("SELECT AVG(CASE WHEN is_late THEN 1.0 ELSE 0.0 END) FROM fact_shipments WHERE dataset_id = ? AND is_late IS NOT NULL", [dataset_id]).fetchone()[0]
+                cancel_rate = cur.execute("SELECT AVG(CASE WHEN is_cancelled THEN 1.0 ELSE 0.0 END) FROM fact_orders WHERE dataset_id = ?", [dataset_id]).fetchone()[0]
+            finally:
+                cur.close()
+        if inv_low > 0:
+            alerts.append({"severity": "warning", "module": "Inventory", "message": f"{inv_low} SKUs are at or below reorder point in {dataset_id}."})
+        if late_rate is not None and float(late_rate) > 0.05:
+            alerts.append({"severity": "info", "module": "Delivery", "message": f"Observed late-delivery rate is {float(late_rate)*100:.1f}% in {dataset_id}."})
+        if cancel_rate is not None and float(cancel_rate) > 0.10:
+            alerts.append({"severity": "warning", "module": "Orders", "message": f"Order/invoice cancellation ratio is {float(cancel_rate)*100:.1f}% in {dataset_id}."})
+
+    return {
+        "duckdb_size_mb": db_size_mb,
+        "totals": {"orders": total_orders, "order_items": total_items, "customers": total_customers, "datasets": len(datasets)},
+        "feature_flags": {
+            "uci_retail_ii": any(d["dataset_id"] == "uci_retail_ii" and d["status"] == "ready" for d in datasets),
+            "olist_brazil": any(d["dataset_id"] == "olist_brazil" and d["status"] == "ready" for d in datasets),
+            "criteo_uplift": any(d["dataset_id"] == "criteo_uplift" and d["status"] == "ready" for d in datasets),
+            "ga4_bigquery": bool(settings.bigquery_project_id),
+            "shopify_live": bool(settings.shopify_admin_token),
+            "synthetic_studio": any(d["dataset_id"] == "synthetic_commerce" and d["status"] == "ready" for d in datasets),
+        },
+        "alerts": alerts,
+    }

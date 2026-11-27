@@ -27,6 +27,6 @@ describe("RONA Frontend Utilities & Navigation", () => {
   it("exposes all 7 navigation groups across the workspace", () => {
     expect(NAV_GROUPS.length).toBe(7);
     const totalRoutes = NAV_GROUPS.reduce((acc, g) => acc + g.items.length, 0);
-    expect(totalRoutes).toBeGreaterThanOrEqual(33);
+    expect(totalRoutes).toBeGreaterThanOrEqual(37);
   });
 });

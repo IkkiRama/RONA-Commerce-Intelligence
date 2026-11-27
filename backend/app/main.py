@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import uuid
 from datetime import datetime, timezone
@@ -8,6 +9,8 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+import openpyxl
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -31,7 +34,9 @@ from app.services.growth_service import (
 )
 from app.services.mlops_service import (
     compute_feature_drift,
+    get_model_performance_and_ood,
     get_schema_and_profiler,
+    get_system_status_and_alerts,
     list_and_seed_api_connectors,
     list_model_registry,
     promote_or_rollback_model,
@@ -45,11 +50,12 @@ from app.services.ops_service import (
     get_geographic_analytics,
     get_inventory_intelligence,
     get_payments_and_pricing_intelligence,
+    get_pricing_intelligence,
     get_seller_intelligence,
     run_demand_forecasting,
 )
 from app.services.predictive_service import run_churn_inactivity_pipeline, run_clv_modeling
-from app.services.recsys_service import get_next_purchase_predictions, run_market_basket, run_recommendation_lab
+from app.services.recsys_service import get_next_purchase_predictions, get_product_affinity, run_market_basket, run_recommendation_lab
 from app.warehouse.connectors.csv_upload import MAX_UPLOAD_BYTES, ingest_uploaded_file
 from app.warehouse.connectors.synthetic_studio import ingest_synthetic_commerce
 from app.warehouse.db import fetch_dicts, get_read_conn, get_write_conn
@@ -295,6 +301,11 @@ def api_next_purchase(dataset_id: str = Query("uci_retail_ii"), limit: int = 30)
     return get_next_purchase_predictions(dataset_id, limit=limit)
 
 
+@app.get("/api/v1/recsys/affinity")
+def api_product_affinity(dataset_id: str = Query("uci_retail_ii"), product_key: str | None = None, limit: int = 12) -> Any:
+    return get_product_affinity(dataset_id, product_key=product_key, limit=limit)
+
+
 # --- Marketing, Experimentation & Causal Uplift ---
 @app.get("/api/v1/growth/campaigns")
 def api_campaigns(dataset_id: str = Query("synthetic_commerce")) -> Any:
@@ -330,8 +341,8 @@ def api_ab_analyze(req: AbAnalyzeReq) -> Any:
 
 
 @app.get("/api/v1/growth/uplift")
-def api_uplift(dataset_id: str = Query("criteo_uplift")) -> Any:
-    return run_uplift_modeling(dataset_id)
+def api_uplift(dataset_id: str = Query("criteo_uplift"), outcome: str = Query("auto")) -> Any:
+    return run_uplift_modeling(dataset_id, outcome=outcome)
 
 
 @app.post("/api/v1/growth/promotions/optimize")
@@ -373,6 +384,11 @@ def api_geography(dataset_id: str = Query("olist_brazil")) -> Any:
 @app.get("/api/v1/ops/payments-pricing")
 def api_payments_pricing(dataset_id: str = Query("olist_brazil")) -> Any:
     return get_payments_and_pricing_intelligence(dataset_id)
+
+
+@app.get("/api/v1/ops/pricing")
+def api_pricing(dataset_id: str = Query("uci_retail_ii")) -> Any:
+    return get_pricing_intelligence(dataset_id)
 
 
 @app.get("/api/v1/ops/anomalies")
@@ -454,6 +470,75 @@ def api_promote_model(model_id: str) -> dict[str, Any]:
 @app.get("/api/v1/mlops/drift")
 def api_drift(dataset_id: str = Query("uci_retail_ii")) -> dict[str, Any]:
     return compute_feature_drift(dataset_id)
+
+
+@app.get("/api/v1/mlops/performance")
+def api_model_performance(dataset_id: str = Query("uci_retail_ii")) -> dict[str, Any]:
+    return get_model_performance_and_ood(dataset_id)
+
+
+@app.get("/api/v1/system/status")
+def api_system_status(dataset_id: str | None = None) -> dict[str, Any]:
+    return get_system_status_and_alerts(dataset_id)
+
+
+@app.get("/api/v1/system/alerts")
+def api_system_alerts(dataset_id: str = Query("uci_retail_ii")) -> dict[str, Any]:
+    return {"dataset_id": dataset_id, "alerts": get_system_status_and_alerts(dataset_id)["alerts"]}
+
+
+def _xlsx_safe(val: Any) -> Any:
+    if isinstance(val, str) and val.startswith(("=", "+", "-", "@")):
+        return f"'{val}"
+    return val
+
+
+@app.get("/api/v1/data/export/xlsx")
+def api_export_xlsx(dataset_id: str = Query("uci_retail_ii")) -> StreamingResponse:
+    env = get_bi_overview(dataset_id)
+    wb = openpyxl.Workbook()
+    ws_kpi = wb.active
+    ws_kpi.title = "Overview_KPIs"
+    ws_kpi.append(["Metric", "Value", "Dataset", "Provenance", "Currency"])
+    for key, val in env.data["kpis"].items():
+        if isinstance(val, dict):
+            val = json.dumps(val)
+        ws_kpi.append([_xlsx_safe(key), _xlsx_safe(val), _xlsx_safe(env.dataset_name), env.provenance_mode.upper(), env.currency or "N/A"])
+
+    ws_trend = wb.create_sheet("Monthly_Trend")
+    trend = env.data.get("monthly_trend") or []
+    if trend:
+        cols = list(trend[0].keys())
+        ws_trend.append(cols)
+        for row in trend:
+            ws_trend.append([_xlsx_safe(row.get(c)) for c in cols])
+
+    ws_cat = wb.create_sheet("Top_Categories")
+    cats = env.data.get("top_categories") or []
+    if cats:
+        cols = list(cats[0].keys())
+        ws_cat.append(cols)
+        for row in cats:
+            ws_cat.append([_xlsx_safe(row.get(c)) for c in cols])
+
+    ws_notes = wb.create_sheet("Provenance_Notes")
+    ws_notes.append(["Field", "Detail"])
+    ws_notes.append(["Dataset ID", env.dataset_id])
+    ws_notes.append(["Provenance Mode", env.provenance_mode])
+    ws_notes.append(["Window", f"{env.date_range.min_date} to {env.date_range.max_date}"])
+    ws_notes.append(["Analytical Grain", env.analytical_grain])
+    ws_notes.append(["Methodology Note", _xlsx_safe(env.methodology_note)])
+    for w in env.warnings:
+        ws_notes.append(["Warning", _xlsx_safe(w)])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="rona_{dataset_id}_report.xlsx"'},
+    )
 
 
 @app.post("/api/v1/synthetic/generate")

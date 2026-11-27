@@ -76,6 +76,23 @@ export function EChartBox({
     a.click();
   };
 
+  const handleSvgDownload = () => {
+    const tmp = document.createElement("div");
+    tmp.style.width = "900px";
+    tmp.style.height = "480px";
+    const svgChart = echarts.init(tmp, undefined, { renderer: "svg", width: 900, height: 480 });
+    svgChart.setOption({ backgroundColor: resolvedDark ? "#2C232A" : "#FFFFFF", ...option });
+    const svgStr = svgChart.renderToSVGString();
+    svgChart.dispose();
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${exportName}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const cols = tableRows && tableRows.length > 0 ? Object.keys(tableRows[0]) : [];
 
   return (
@@ -111,14 +128,24 @@ export function EChartBox({
             </button>
           )}
           {!showTable && (
-            <button
-              type="button"
-              onClick={handlePngDownload}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
-              title="Download PNG"
-            >
-              PNG
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handlePngDownload}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+                title="Download PNG"
+              >
+                PNG
+              </button>
+              <button
+                type="button"
+                onClick={handleSvgDownload}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+                title="Download Vector SVG"
+              >
+                SVG
+              </button>
+            </>
           )}
           <button
             type="button"

@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from lifelines import KaplanMeierFitter
 from scipy.optimize import minimize
-from scipy.special import gammaln
+from scipy.special import gammaln, hyp2f1
 from sklearn.calibration import CalibratedClassifierCV, calibration_curve
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -212,27 +212,49 @@ def _fit_bgnbd(frequency: np.ndarray, recency: np.ndarray, T: np.ndarray) -> tup
         ll = np.sum(np.log(np.maximum(term1 + term2, 1e-12)))
         return -float(ll)
 
-    res = minimize(neg_ll, x0=np.log([0.5, 10.0, 0.8, 2.5]), method="L-BFGS-B", bounds=[(-6, 6)] * 4)
+    res = minimize(neg_ll, x0=np.log([0.5, 10.0, 0.8, 2.5]), method="L-BFGS-B", bounds=[(-6, 9)] * 4)
     return tuple(float(np.exp(v)) for v in res.x)  # type: ignore[return-value]
 
 
 def _bgnbd_expected_purchases(t: float, r: float, alpha: float, a: float, b: float, x: np.ndarray, t_x: np.ndarray, T: np.ndarray) -> np.ndarray:
-    """Fader-Hardie-Lee conditional expected transactions over future horizon t (first-order hyp2f1 approximation via series)."""
-    # Exact series for 2F1(r+x, b+x; a+b+x-1; t/(alpha+T+t))
+    """Exact Fader-Hardie-Lee conditional expected transactions over future horizon t."""
     z = t / (alpha + T + t)
-    a_p = r + x
-    b_p = b + x
-    c_p = a + b + x - 1.0
-    hyp = np.ones_like(x, dtype=float)
-    term = np.ones_like(x, dtype=float)
-    for k in range(1, 25):
-        term = term * ((a_p + k - 1.0) * (b_p + k - 1.0) / np.maximum(c_p + k - 1.0, 1e-6)) * (z / k)
-        hyp += term
-        if np.max(np.abs(term)) < 1e-6:
-            break
-    numer = (a + b + x - 1.0) / np.maximum(a - 1.0, 1e-4) * (1.0 - ((alpha + T) / (alpha + T + t)) ** (r + x) * hyp)
-    denom = 1.0 + (x > 0).astype(float) * (a / np.maximum(b + x - 1.0, 1e-4)) * ((alpha + T) / (alpha + t_x)) ** (r + x)
-    return np.maximum(numer / np.maximum(denom, 1e-6), 0.0)
+    hyp = hyp2f1(r + x, b + x, a + b + x - 1.0, z)
+    a_minus_1 = np.where(np.abs(a - 1.0) < 1e-6, 1e-6, a - 1.0)
+    numer = ((a + b + x - 1.0) / a_minus_1) * (1.0 - ((alpha + T) / (alpha + T + t)) ** (r + x) * hyp)
+    denom = 1.0 + (x > 0).astype(float) * (a / np.maximum(b + x - 1.0, 1e-6)) * ((alpha + T) / (alpha + t_x)) ** (r + x)
+    return np.maximum(numer / np.maximum(denom, 1e-9), 0.0)
+
+
+def _fit_gamma_gamma_expected_aov(freq: np.ndarray, mon: np.ndarray) -> np.ndarray:
+    """Fit Gamma-Gamma MLE (p, q, v) on repeat buyers and return conditional expected monetary value."""
+    mask = (freq > 0) & (mon > 0)
+    mean_m = float(np.mean(mon[mon > 0])) if np.any(mon > 0) else 0.0
+    if int(np.sum(mask)) < 20:
+        return np.where(mon > 0, 0.75 * mon + 0.25 * mean_m, mean_m)
+
+    f_r = freq[mask]
+    m_r = mon[mask]
+
+    def neg_ll_gg(log_params: np.ndarray) -> float:
+        p, q, v = np.exp(np.clip(log_params, -6.0, 8.0))
+        ll = (
+            gammaln(p * f_r + q)
+            - gammaln(p * f_r)
+            - gammaln(q)
+            + q * np.log(v)
+            + (p * f_r - 1.0) * np.log(m_r)
+            + (p * f_r) * np.log(f_r)
+            - (p * f_r + q) * np.log(f_r * m_r + v)
+        )
+        return -float(np.sum(ll))
+
+    res = minimize(neg_ll_gg, x0=np.log([2.0, 3.0, max(mean_m, 1.0)]), method="L-BFGS-B", bounds=[(-4, 8)] * 3)
+    p, q, v = (float(np.exp(val)) for val in res.x)
+    if q <= 1.01:
+        return np.where(mon > 0, 0.75 * mon + 0.25 * mean_m, mean_m)
+    # Conditional E[M | p, q, v, x, m_x]
+    return np.maximum(((p * v + freq * mon) / np.maximum(p * freq + q - 1.0, 1e-6)) * p, 0.0)
 
 
 def run_clv_modeling(dataset_id: str, horizon_days: int = 180) -> ProvenanceEnvelope:
@@ -268,9 +290,8 @@ def run_clv_modeling(dataset_id: str, horizon_days: int = 180) -> ProvenanceEnve
     r, alpha, a, b = _fit_bgnbd(freq, rec, T)
     expected_tx = _bgnbd_expected_purchases(float(horizon_days), r, alpha, a, b, freq, rec, T)
 
-    # Gamma-Gamma empirical Bayes shrinkage on monetary value
-    mean_m = float(np.mean(mon))
-    expected_aov = 0.75 * mon + 0.25 * mean_m
+    # Gamma-Gamma MLE empirical Bayes conditional monetary value
+    expected_aov = _fit_gamma_gamma_expected_aov(freq, mon)
     bgnbd_pred_spend = np.maximum(expected_tx * expected_aov, 0.0)
 
     # GBDT holdout baseline vs BG/NBD vs Historical mean

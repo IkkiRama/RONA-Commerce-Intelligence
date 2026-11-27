@@ -98,22 +98,30 @@ def main() -> None:
         rec_md.append(f"| {r['antecedents']} | {r['consequents']} | {r['support']} | {r['confidence']} | {r['lift']} |")
     (CASE_DIR / "03_recommendation_and_basket_benchmark.md").write_text("\n".join(rec_md) + "\n", encoding="utf-8")
 
-    # 4. Experimentation, Uplift & Strategy Simulation (Synthetic Commerce Studio)
+    # 4. Experimentation, Uplift & Strategy Simulation (Criteo Empirical + Synthetic Commerce Studio)
     ab_res = analyze_ab_experiment("synthetic_commerce", use_warehouse_experiment=True)
-    up_res = run_uplift_modeling("synthetic_commerce")
+    up_criteo = run_uplift_modeling("criteo_uplift", outcome="visit")
+    up_res = run_uplift_modeling("synthetic_commerce", outcome="conversion")
     sim_res = simulate_business_strategies()
     ab_md = [
-        "# Case Study 04 — A/B Experimentation, CUPED, Uplift & Strategy Simulation (`synthetic_commerce`)",
+        "# Case Study 04 — A/B Experimentation, CUPED, Uplift & Strategy Simulation",
         "",
-        "> Provenance: `SYNTHETIC` / `SIMULATED` — generated deterministically (`seed=42`) because transaction-only public datasets lack randomized ad-exposure treatments and pre-experiment covariates.",
+        "## 1. Criteo Uplift v2.1 Empirical Sample (`experimental`, n=50,000, target=`visit`)",
+    ]
+    if up_criteo.data.get("supported"):
+        ab_md.append(f"- Overall Empirical Visit ATE: `{up_criteo.data['overall_ate']}`")
+        ab_md += ["| Learner | AUUC | Mean CATE | Top-20% ATE |", "| :--- | ---: | ---: | ---: |"]
+        for l in up_criteo.data["learners"]:
+            ab_md.append(f"| {l['learner']} | {l['auuc']} | {l['mean_cate']} | {l['top_20pct_ate']} |")
+    ab_md += [
         "",
-        "## 1. A/B Test & CUPED Diagnostics",
+        "## 2. Synthetic Commerce Studio — A/B Test & CUPED Diagnostics (`synthetic`, `seed=42`)",
         f"- SRM Check: χ² = `{ab_res.data['srm']['chi2']}`, p = `{ab_res.data['srm']['p_value']}` (SRM Detected: `{ab_res.data['srm']['srm_detected']}`)",
         f"- Conversion Lift: `{ab_res.data['frequentist']['relative_lift_pct']}%` (p = `{ab_res.data['frequentist']['p_value']}`)",
         f"- Bayesian P(Treatment > Control): `{ab_res.data['bayesian']['prob_treatment_beats_control']}`",
         f"- CUPED Variance Reduction: `{ab_res.data['cuped']['variance_reduction_pct']}%`",
         "",
-        "## 2. Uplift Meta-Learners (30% Holdout)",
+        "### Synthetic Uplift Meta-Learners (30% Holdout)",
         "| Learner | AUUC | Mean CATE | Top-20% ATE |",
         "| :--- | ---: | ---: | ---: |",
     ]

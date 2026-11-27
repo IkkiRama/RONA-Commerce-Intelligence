@@ -37,12 +37,18 @@ export function RonaProvider({ children }: { children: React.ReactNode }) {
   const [adminToken, setAdminTokenState] = useState<string>("");
 
   useIsoLayoutEffect(() => {
+    const urlDs = new URLSearchParams(window.location.search).get("dataset");
     const savedDs = localStorage.getItem("rona_dataset_id");
     const savedLang = localStorage.getItem("rona_lang") as Lang | null;
     const savedTheme = localStorage.getItem("rona_theme") as ThemeMode | null;
     const savedDensity = localStorage.getItem("rona_density") as DensityMode | null;
     const savedToken = localStorage.getItem("rona_admin_token");
-    if (savedDs) setDatasetIdState(savedDs);
+    if (urlDs) {
+      setDatasetIdState(urlDs);
+      localStorage.setItem("rona_dataset_id", urlDs);
+    } else if (savedDs) {
+      setDatasetIdState(savedDs);
+    }
     if (savedLang === "en" || savedLang === "id") setLangState(savedLang);
     if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
       setThemeState(savedTheme);
