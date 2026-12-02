@@ -1,0 +1,63 @@
+{
+  "name": "RONA Playful Editorial Commerce",
+  "dataColors": [
+    "#F47748",
+    "#E85C91",
+    "#382A32",
+    "#2A6F97",
+    "#2B8A63",
+    "#5B3C88",
+    "#D99B26",
+    "#C4481B"
+  ],
+  "background": "#FFF9F1",
+  "foreground": "#382A32",
+  "tableAccent": "#F47748",
+  "good": "#2B8A63",
+  "neutral": "#D99B26",
+  "bad": "#B62B66",
+  "maximum": "#F47748",
+  "center": "#FFE39A",
+  "minimum": "#BCE2F3",
+  "textClasses": {
+    "title": {
+      "fontFace": "Georgia",
+      "fontSize": 14,
+      "color": "#382A32"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#382A32"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#67595C"
+    },
+    "callout": {
+      "fontFace": "Consolas",
+      "fontSize": 22,
+      "color": "#382A32"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#FFFFFF" } },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#EADFD6" } },
+            "radius": 10
+          }
+        ]
+      }
+    }
+  }
+}

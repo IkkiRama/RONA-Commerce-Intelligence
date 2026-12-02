@@ -19,6 +19,18 @@ RONA is an open-source, end-to-end **Customer & Commerce Intelligence Platform**
 
 ---
 
+## Platform Visual Showcase
+
+| Editorial Landing (`EN` / `ID` + Light Theme) | Executive BI Overview (`UCI Online Retail II`) |
+| :---: | :---: |
+| ![RONA Editorial Landing Page](docs/screenshots/landing_editorial_light.png) | ![RONA Executive Overview](docs/screenshots/executive_overview_uci.png) |
+| **Customer RFM Segmentation (`K-Means`)** | **Olist Brazil Logistics Map (`MapLibre GL`)** |
+| ![Customer Segmentation](docs/screenshots/customer_segmentation_rfm.png) | ![Olist Geography Map](docs/screenshots/olist_geography_map.png) |
+| **Criteo Causal Uplift (`50,000` Subjects Qini)** | **Read-Only DuckDB SQL Workspace (Dark Mode)** |
+| ![Criteo Uplift Qini Curve](docs/screenshots/criteo_uplift_qini.png) | ![SQL Workspace Dark](docs/screenshots/sql_workspace_dark.png) |
+
+---
+
 ## Architecture & Scientific Integrity
 
 - **Zero Data Leakage**: Churn and CLV features compute strictly on `[T_min, T_cutoff]` and evaluate on `(T_cutoff, T_cutoff + H]`. Recommendation evaluation holds out each repeat buyer's latest order.
@@ -66,4 +78,4 @@ npx.cmd tsc --noEmit && npm.cmd run test -- --run && npm.cmd run build
 ## Portfolio Documentation
 - [Architecture](docs/ARCHITECTURE.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Data Dictionary](docs/DATA_DICTIONARY.md)
 - [Data Sources](docs/DATA_SOURCES.md) · [Experimentation & Causal Methodology](docs/EXPERIMENTATION.md) · [Model Registry](docs/MODEL_REGISTRY.md)
-- [Case Studies](docs/case_studies/) · [Power BI Package](bi/powerbi/BUILD_INSTRUCTIONS.md) · [User & Demo Guide](docs/USER_GUIDE.md)
+- [Case Studies](docs/case_studies/) · [Power BI Package & Exporter](bi/powerbi/BUILD_INSTRUCTIONS.md) · [Power BI Theme JSON](bi/powerbi/rona_theme.json) · [User & Demo Guide](docs/USER_GUIDE.md)

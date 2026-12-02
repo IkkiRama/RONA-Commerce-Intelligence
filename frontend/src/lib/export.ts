@@ -8,7 +8,7 @@ export function downloadBlob(content: string, filename: string, mime: string): v
   URL.revokeObjectURL(url);
 }
 
-function escapeCsvCell(val: unknown): string {
+export function escapeCsvCell(val: unknown): string {
   const str = val === null || val === undefined ? "" : String(val);
   const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
   if (/[",\n\r]/.test(safe)) {

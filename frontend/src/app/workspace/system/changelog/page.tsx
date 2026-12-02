@@ -6,6 +6,16 @@ import { apiGet, formatNum } from "@/lib/api";
 
 const RELEASES = [
   {
+    version: "v1.0.0",
+    date: "2026-11-28",
+    notes: [
+      "Added verified commerce webhooks (POST /api/v1/webhooks/commerce with HMAC-SHA256 X-RONA-Signature, PII scrubbing, and event_id deduplication).",
+      "Added DuckDB snapshot backup/rollback controls and persistent sync schedules in System -> Data Sync.",
+      "Added interactive Model Lab candidate trainer (POST /api/v1/mlops/train) with Champion comparison in /workspace/data/models.",
+      "Generated 3 reproducible Jupyter notebooks in notebooks/ and automated headless Playwright E2E regression tests.",
+    ],
+  },
+  {
     version: "v0.3.0",
     date: "2026-11-27",
     notes: [

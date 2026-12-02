@@ -7,8 +7,15 @@ services:
       - RONA_DUCKDB_PATH=/app/data/warehouse/rona.duckdb
       - RONA_DATA_DIR=/app/data
       - RONA_CORS_ORIGINS=http://localhost:3000
+      - RONA_ADMIN_TOKEN=${RONA_ADMIN_TOKEN:-rona-local-admin-change-me}
+      - RONA_WEBHOOK_SECRET=${RONA_WEBHOOK_SECRET:-rona-local-webhook-secret-change-me}
     volumes:
       - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   frontend:
     build: ./frontend

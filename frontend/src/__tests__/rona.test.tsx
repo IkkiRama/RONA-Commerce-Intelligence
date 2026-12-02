@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatMoney, formatNum } from "@/lib/api";
-import { rowsToLatexTable } from "@/lib/export";
-import { tr } from "@/lib/i18n";
+import { escapeCsvCell, rowsToLatexTable } from "@/lib/export";
+import { DICTIONARY, tr } from "@/lib/i18n";
 import { NAV_GROUPS } from "@/components/WorkspaceShell";
 
 describe("RONA Frontend Utilities & Navigation", () => {
@@ -11,10 +11,27 @@ describe("RONA Frontend Utilities & Navigation", () => {
     expect(tr("id", "unavailable_source")).toBe("Tidak Tersedia di Sumber");
   });
 
+  it("provides complete EN and ID translations for every navigation group and route", () => {
+    for (const grp of NAV_GROUPS) {
+      expect(DICTIONARY.en[grp.groupKey]).toBeTruthy();
+      expect(DICTIONARY.id[grp.groupKey]).toBeTruthy();
+      for (const item of grp.items) {
+        expect(DICTIONARY.en[item.labelKey]).toBeTruthy();
+        expect(DICTIONARY.id[item.labelKey]).toBeTruthy();
+      }
+    }
+  });
+
   it("formats currencies and tabular numbers accurately", () => {
     expect(formatMoney(1234.5, "USD")).toContain("1,234.5");
     expect(formatMoney(null, "USD")).toBe("—");
     expect(formatNum(99441)).toBe("99,441");
+  });
+
+  it("neutralizes CSV spreadsheet formula injection characters", () => {
+    expect(escapeCsvCell("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)");
+    expect(escapeCsvCell("@evil")).toBe("'@evil");
+    expect(escapeCsvCell('=1+1, "quote"')).toBe('"\'=1+1, ""quote"""');
   });
 
   it("exports valid LaTeX table markup", () => {

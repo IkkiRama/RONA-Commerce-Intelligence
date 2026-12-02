@@ -17,6 +17,8 @@ frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/coverage/
+frontend/tsconfig.tsbuildinfo
+bi/powerbi/exports/
 
 # Data & Warehouses (large empirical downloads & binary DBs stay local)
 data/raw/**
