@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     rona_data_dir: Path = Field(default=ROOT_DIR / "data")
     rona_pseudonym_salt: str = Field(default="rona-local-dev-salt-change-in-production")
     rona_admin_token: str = Field(default="rona-local-admin-change-me")
+    rona_webhook_secret: str = Field(default="rona-local-webhook-secret-change-me")
 
     # Optional external connectors (never expose to frontend)
     kaggle_username: str = Field(default="")

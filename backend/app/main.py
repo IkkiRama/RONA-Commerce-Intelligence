@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 import openpyxl
@@ -32,6 +32,15 @@ from app.services.growth_service import (
     run_uplift_modeling,
     simulate_business_strategies,
 )
+from app.services.automation_service import (
+    create_manual_backup,
+    ingest_commerce_webhook,
+    list_and_seed_schedules,
+    list_warehouse_backups,
+    list_webhook_events,
+    restore_warehouse_backup,
+    upsert_schedule,
+)
 from app.services.mlops_service import (
     compute_feature_drift,
     get_model_performance_and_ood,
@@ -42,6 +51,7 @@ from app.services.mlops_service import (
     promote_or_rollback_model,
     register_model_version,
     test_api_connector,
+    train_and_register_candidate,
 )
 from app.services.nlp_service import run_review_nlp_intelligence
 from app.services.ops_service import (
@@ -67,7 +77,7 @@ settings = get_settings()
 
 app = FastAPI(
     title="RONA — Customer & Commerce Intelligence API",
-    version="0.1.0",
+    version="1.0.0",
     description="Open-source customer analytics, BI, ML, recommendations, A/B experimentation, causal uplift, and retail operations engine.",
 )
 
@@ -151,6 +161,30 @@ class FavoriteReq(BaseModel):
     route: str
     payload: dict[str, Any] = Field(default_factory=dict)
     note: str = ""
+
+
+class BackupCreateReq(BaseModel):
+    label: str = "manual"
+
+
+class BackupRestoreReq(BaseModel):
+    filename: str
+
+
+class ScheduleUpsertReq(BaseModel):
+    schedule_id: str = "sched_synthetic_refresh"
+    name: str = "Synthetic Commerce Refresh"
+    dataset_scope: str = "synthetic_commerce"
+    interval_hours: int = Field(default=12, ge=1, le=168)
+    enabled: bool = True
+
+
+class ModelTrainReq(BaseModel):
+    dataset_id: str = "uci_retail_ii"
+    task_type: str = "churn_inactivity"
+    algorithm: str = "lightgbm"
+    horizon_days: int = Field(default=90, ge=30, le=365)
+    promote: bool = False
 
 
 # --- Health & Public Pulse ---
@@ -467,6 +501,25 @@ def api_promote_model(model_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@app.post("/api/v1/mlops/train")
+def api_train_model(
+    req: ModelTrainReq,
+    x_rona_admin_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if req.promote:
+        require_admin(x_rona_admin_token)
+    try:
+        return train_and_register_candidate(
+            dataset_id=req.dataset_id,
+            task_type=req.task_type,
+            algorithm=req.algorithm,
+            horizon_days=req.horizon_days,
+            promote=req.promote,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/v1/mlops/drift")
 def api_drift(dataset_id: str = Query("uci_retail_ii")) -> dict[str, Any]:
     return compute_feature_drift(dataset_id)
@@ -610,3 +663,66 @@ def api_del_favorite(favorite_id: str) -> dict[str, Any]:
     with get_write_conn() as conn:
         conn.execute("DELETE FROM workspace_favorites WHERE favorite_id = ?", [favorite_id])
     return {"deleted": favorite_id}
+
+
+# --- Verified Commerce Webhooks, Backups & Persistent Schedules ---
+@app.post("/api/v1/webhooks/commerce")
+async def api_commerce_webhook(
+    request: Request,
+    x_rona_signature: str | None = Header(default=None),
+    source: str = Query("shopify"),
+) -> dict[str, Any]:
+    raw_body = await request.body()
+    try:
+        return ingest_commerce_webhook(raw_body, x_rona_signature, source=source)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/webhooks/events")
+def api_list_webhook_events(limit: int = Query(25, ge=1, le=200)) -> dict[str, Any]:
+    return {"events": list_webhook_events(limit=limit)}
+
+
+@app.get("/api/v1/admin/backups")
+def api_list_backups() -> dict[str, Any]:
+    return {"backups": list_warehouse_backups()}
+
+
+@app.post("/api/v1/admin/backups/create", dependencies=[Depends(require_admin)])
+def api_create_backup(req: BackupCreateReq) -> dict[str, Any]:
+    try:
+        return create_manual_backup(label=req.label)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/admin/backups/restore", dependencies=[Depends(require_admin)])
+def api_restore_backup(req: BackupRestoreReq) -> dict[str, Any]:
+    try:
+        return restore_warehouse_backup(req.filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/admin/schedules")
+def api_list_schedules() -> dict[str, Any]:
+    return {"schedules": list_and_seed_schedules()}
+
+
+@app.post("/api/v1/admin/schedules", dependencies=[Depends(require_admin)])
+def api_upsert_schedule(req: ScheduleUpsertReq) -> dict[str, Any]:
+    try:
+        return upsert_schedule(
+            schedule_id=req.schedule_id,
+            name=req.name,
+            dataset_scope=req.dataset_scope,
+            interval_hours=req.interval_hours,
+            enabled=req.enabled,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

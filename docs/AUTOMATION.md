@@ -16,3 +16,8 @@ Triggered via `POST /api/v1/sync/run` (protected by mutex job lock to prevent co
 
 ## API Management Center
 - Manages optional external connectors (`uci_repo`, `olist_mirror`, `ga4_bigquery`, `shopify`, `woocommerce`, `external_postgres`) with masked server-side credentials, connection testing, quota/BigQuery scan-byte dry-run guards (`BIGQUERY_MAX_BYTES_BILLED`), retry backoff, and circuit-breaker health tracking.
+
+## Verified Commerce Webhooks, Persistent Schedules & Backup/Restore
+- **Commerce Webhooks**: `POST /api/v1/webhooks/commerce` requires valid HMAC-SHA256 `X-RONA-Signature` (using `RONA_WEBHOOK_SECRET`), redacts sensitive PII fields (`email`, `phone`, `address`, `ip`) before preview logging, and deduplicates repeated deliveries by `event_id` in DuckDB `webhook_events`.
+- **Persistent Schedules**: `GET /api/v1/admin/schedules` and admin-protected `POST /api/v1/admin/schedules` persist configurable refresh cadences (`1–168` hours) in `scheduler_configs`.
+- **Snapshot Backups & Rollback**: Admin-protected `POST /api/v1/admin/backups/create` and `POST /api/v1/admin/backups/restore` enforce filename sanitization, DuckDB integrity checks on `.duckdb.bak` snapshots, and automatic pre-restore safety snapshots.

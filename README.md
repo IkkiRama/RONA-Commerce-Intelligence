@@ -38,18 +38,23 @@ D:\laragon\www\rona\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --a
 
 ### 2. Frontend (Next.js App Router)
 ```powershell
-$env:Path = 'D:\laragon\bin\nodejs\node-v20.14.0-win-x64\node-v20.14.0-win-x64;' + $env:Path
+$env:Path = 'D:\laragon\bin\nodejs\node-v24.12.0-win-x64\node-v24.12.0-win-x64;' + $env:Path
 Set-Location D:\laragon\www\rona\frontend
 npm.cmd run dev
 ```
 
-### 3. Tests & Reproducible Benchmarks
+### 3. Tests, Notebooks & Reproducible Benchmarks
 ```powershell
-# Backend Pytest
+# Backend Pytest (Warehouse, ML, Webhooks, Backups & Model Lab)
 $env:PYTHONPATH='D:\laragon\www\rona\backend'
 D:\laragon\www\rona\backend\.venv\Scripts\python.exe -m pytest D:\laragon\www\rona\backend\tests -v
 
-# Empirical Benchmarks -> docs/case_studies/*.md
+# Headless Chromium Playwright E2E (with live :8000 and :3000 servers)
+$env:RONA_RUN_E2E='1'; $env:PYTHONPATH='D:\laragon\www\rona\backend'
+D:\laragon\www\rona\backend\.venv\Scripts\python.exe -m pytest D:\laragon\www\rona\backend\tests\test_e2e_playwright.py -v
+
+# Reproducible Jupyter Notebooks & Empirical Benchmarks
+D:\laragon\www\rona\backend\.venv\Scripts\python.exe D:\laragon\www\rona\notebooks\build_notebooks.py
 D:\laragon\www\rona\backend\.venv\Scripts\python.exe D:\laragon\www\rona\notebooks\run_portfolio_benchmarks.py
 
 # Frontend Typecheck, Vitest & Build

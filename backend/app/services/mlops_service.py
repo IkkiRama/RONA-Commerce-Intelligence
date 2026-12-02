@@ -97,6 +97,68 @@ def promote_or_rollback_model(model_id: str) -> dict[str, Any]:
     return {"model_id": model_id, "dataset_id": ds_id, "task_type": tt, "is_champion": True}
 
 
+def train_and_register_candidate(
+    dataset_id: str,
+    task_type: str = "churn_inactivity",
+    algorithm: str = "lightgbm",
+    horizon_days: int = 90,
+    promote: bool = False,
+) -> dict[str, Any]:
+    """Train a bounded candidate model on the active dataset, log it in model_registry, and compare with champion."""
+    from app.services.predictive_service import run_churn_inactivity_pipeline, run_clv_modeling
+
+    tt = task_type.lower().strip()
+    if tt == "churn_inactivity":
+        env = run_churn_inactivity_pipeline(dataset_id, horizon_days=horizon_days, algorithm=algorithm)
+        if not env.data.get("supported"):
+            raise ValueError(env.data.get("reason") or "Churn pipeline unsupported for this dataset.")
+        resolved_algo = env.data.get("algorithm", algorithm)
+        reg = register_model_version(
+            dataset_id=dataset_id,
+            task_type="churn_inactivity",
+            algorithm=resolved_algo,
+            metrics=env.data["metrics"],
+            params={"horizon_days": horizon_days},
+            feature_names=[s["feature"] for s in env.data.get("shap_importance", [])],
+            limitations="Non-contractual inactivity prediction; temporary inactivity != permanent churn.",
+            cutoff_date=env.data.get("cutoff_date"),
+            horizon_days=horizon_days,
+            promote=promote,
+        )
+    elif tt == "clv":
+        env = run_clv_modeling(dataset_id, horizon_days=horizon_days)
+        if not env.data.get("supported"):
+            raise ValueError(env.data.get("reason") or "CLV modeling unsupported for this dataset.")
+        resolved_algo = "bgnbd_gamma_gamma_gbdt"
+        reg = register_model_version(
+            dataset_id=dataset_id,
+            task_type="clv",
+            algorithm=resolved_algo,
+            metrics=env.data["metrics"],
+            params={"horizon_days": horizon_days},
+            feature_names=["recency", "frequency", "monetary", "tenure"],
+            limitations="Gross CLV unless COGS/margins are supplied in source dataset.",
+            cutoff_date=env.data.get("cutoff_date"),
+            horizon_days=horizon_days,
+            promote=promote,
+        )
+    else:
+        raise ValueError(f"Unsupported task_type: {task_type}")
+
+    models = list_model_registry(dataset_id)
+    champion = next((m for m in models if m.get("task_type") == tt and m.get("is_champion")), None)
+    return {
+        "registered": reg,
+        "dataset_id": dataset_id,
+        "task_type": tt,
+        "algorithm": resolved_algo,
+        "horizon_days": horizon_days,
+        "cutoff_date": env.data.get("cutoff_date"),
+        "metrics": env.data["metrics"],
+        "current_champion": champion,
+    }
+
+
 def compute_feature_drift(dataset_id: str) -> dict[str, Any]:
     """Compare early-half vs recent-half customer feature distributions via PSI and KS two-sample test."""
     pit = build_point_in_time_customer_features(dataset_id, horizon_days=60)

@@ -341,3 +341,26 @@ CREATE TABLE IF NOT EXISTS api_connectors (
     circuit_open BOOLEAN DEFAULT FALSE,
     notes VARCHAR
 );
+
+CREATE TABLE IF NOT EXISTS webhook_events (
+    event_id VARCHAR PRIMARY KEY,
+    source VARCHAR NOT NULL,
+    event_type VARCHAR NOT NULL,
+    dataset_id VARCHAR DEFAULT 'external_webhook',
+    signature_valid BOOLEAN NOT NULL,
+    payload_hash VARCHAR NOT NULL,
+    payload_preview VARCHAR DEFAULT '{}',
+    received_at TIMESTAMP NOT NULL,
+    status VARCHAR NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scheduler_configs (
+    schedule_id VARCHAR PRIMARY KEY,
+    name VARCHAR NOT NULL,
+    dataset_scope VARCHAR NOT NULL,
+    interval_hours INTEGER NOT NULL,
+    enabled BOOLEAN DEFAULT TRUE,
+    last_run_at TIMESTAMP,
+    next_run_at TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL
+);
