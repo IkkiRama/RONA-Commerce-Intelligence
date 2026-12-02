@@ -90,6 +90,17 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next: Any) -> Any:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith(("/api/v1/admin/", "/api/v1/webhooks/")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def require_admin(x_rona_admin_token: str | None = Header(default=None)) -> None:
     expected = get_settings().rona_admin_token
     if expected and x_rona_admin_token != expected:

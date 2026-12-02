@@ -181,3 +181,18 @@ def test_schedules_and_model_lab_candidate_training(tmp_path: Path, monkeypatch)
     assert prom.status_code == 200
     assert prom.json()["registered"]["is_champion"] is True
     assert prom.json()["current_champion"]["model_id"] != model_id
+
+
+def test_security_headers_present_on_api_responses(tmp_path: Path, monkeypatch) -> None:
+    _setup_isolated_env(tmp_path, monkeypatch)
+    client = TestClient(app)
+
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.headers.get("X-Content-Type-Options") == "nosniff"
+    assert health.headers.get("X-Frame-Options") == "DENY"
+    assert health.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+
+    backups = client.get("/api/v1/admin/backups")
+    assert backups.status_code == 200
+    assert backups.headers.get("Cache-Control") == "no-store"
