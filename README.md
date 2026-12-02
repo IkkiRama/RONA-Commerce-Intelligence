@@ -75,7 +75,8 @@ npx.cmd tsc --noEmit && npm.cmd run test -- --run && npm.cmd run build
 
 ---
 
-## Portfolio Documentation
+## Portfolio Documentation & Governance
 - [Architecture](docs/ARCHITECTURE.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Data Dictionary](docs/DATA_DICTIONARY.md)
 - [Data Sources](docs/DATA_SOURCES.md) · [Experimentation & Causal Methodology](docs/EXPERIMENTATION.md) · [Model Registry](docs/MODEL_REGISTRY.md)
 - [Case Studies](docs/case_studies/) · [Power BI Package & Exporter](bi/powerbi/BUILD_INSTRUCTIONS.md) · [Power BI Theme JSON](bi/powerbi/rona_theme.json) · [User & Demo Guide](docs/USER_GUIDE.md)
+- [MIT License](LICENSE) · [Security Policy](SECURITY.md) · [Contributing Guide](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
